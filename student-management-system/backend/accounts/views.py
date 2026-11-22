@@ -1,11 +1,26 @@
-from django.db import connection
-from django.contrib.auth import get_user_model, authenticate, login, logout
+from django.contrib.auth import authenticate, login, logout
+from django.core.exceptions import ObjectDoesNotExist
 from django.middleware.csrf import get_token
 
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework.decorators import api_view, permission_classes
-from rest_framework.response import Response
 from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+
+
+def serialize_user(user):
+    """Small public representation of the logged-in user."""
+    try:
+        full_name = user.student_profile.full_name
+    except ObjectDoesNotExist:
+        full_name = user.get_full_name() or user.username
+
+    return {
+        'id': user.id,
+        'username': user.username,
+        'full_name': full_name,
+        'role': user.role,
+    }
 
 
 @api_view(['GET'])
@@ -17,40 +32,30 @@ def csrf_token_view(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_view(request):
-    username = request.data.get('username', '').strip()
+    username = str(request.data.get('username', '')).strip()
     password = request.data.get('password', '')
 
     if not username or not password:
         return Response(
             {'error': 'Username and password are required.'},
-            status=status.HTTP_400_BAD_REQUEST
+            status=status.HTTP_400_BAD_REQUEST,
         )
-
-    User = get_user_model()
-    db_user = User.objects.filter(username=username).first()
-
-    print("LOGIN DEBUG - database engine:", connection.settings_dict["ENGINE"])
-    print("LOGIN DEBUG - database name:", connection.settings_dict["NAME"])
-    print("LOGIN DEBUG - username found:", db_user is not None)
 
     user = authenticate(request, username=username, password=password)
 
     if user is None:
         return Response(
             {'error': 'Invalid username or password.'},
-            status=status.HTTP_401_UNAUTHORIZED
+            status=status.HTTP_401_UNAUTHORIZED,
         )
 
     login(request, user)
 
-    return Response({
-        'message': 'Login successful.',
-        'username': user.username,
-        'role': user.role,
-    })
+    return Response({'message': 'Login successful.', **serialize_user(user)})
 
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def logout_view(request):
     logout(request)
     return Response({'message': 'Logged out successfully.'})
@@ -59,9 +64,4 @@ def logout_view(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def current_user_view(request):
-    return Response({
-        'id': request.user.id,
-        'username': request.user.username,
-        'role': request.user.role,
-    })
-
+    return Response(serialize_user(request.user))

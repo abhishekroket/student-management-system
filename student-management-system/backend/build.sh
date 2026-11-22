@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Render build command:  ./build.sh   (or: bash build.sh)
 set -o errexit
 
-echo "DB URL SET: $([ -n "$DATABASE_URL" ] && echo yes || echo no)"
+pip install -r requirements.txt
+python manage.py collectstatic --noinput
+python manage.py migrate --noinput

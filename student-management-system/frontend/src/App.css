@@ -617,3 +617,20 @@ tbody tr:hover {
 }
 
 
+
+/* Logout button in the top bar */
+.logout-btn {
+  margin-left: 10px;
+  padding: 7px 14px;
+  border: 1px solid #e1e5ef;
+  border-radius: 8px;
+  color: #4f46e5;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #f4f3ff;
+}
