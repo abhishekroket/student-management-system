@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# Render build command:  ./build.sh   (or: bash build.sh)
+# Render already runs "pip install -r requirements.txt" before this script.
 set -o errexit
 
-pip install -r requirements.txt
 python manage.py collectstatic --noinput
-python manage.py migrate --noinput
